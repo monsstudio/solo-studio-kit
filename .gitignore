@@ -1,0 +1,10 @@
+venv/
+audiosr-venv/
+__pycache__/
+*.wav
+*.mp3
+*.mp4
+*.mkv
+*_steps/
+*.words.json
+my-profile/

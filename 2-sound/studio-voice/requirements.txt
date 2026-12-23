@@ -1,0 +1,7 @@
+# Install PyTorch first, matching your GPU (see README), then: pip install -r requirements.txt
+deepfilternet==0.5.6
+faster-whisper>=1.2
+librosa>=0.11
+soundfile>=0.13
+matplotlib>=3.7
+numpy<2
