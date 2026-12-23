@@ -42,7 +42,7 @@ if not a.no_denoise:
     print("2/5 noise removed")
 
 if a.duck:
-    nxt = steps / "2-ums-lowered.wav"; py("fillers.py", cur, nxt, a.duck); cur = nxt
+    nxt = steps / "2-ums-lowered.wav"; py("fillers.py", cur, nxt, a.duck, steps / "0-original.wav"); cur = nxt
     print("3/5 ums lowered")
 
 eq = json.load(open(a.profile))["eq"] if a.profile else "highpass=f=70:poles=2"

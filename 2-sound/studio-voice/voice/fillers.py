@@ -4,6 +4,8 @@ Cutting fillers (or muting them to silence) makes speech sound like a bad connec
 mid-sentence. Lowering them keeps the room tone underneath, so the edit is close to invisible.
 
 Usage: python fillers.py <in.wav> <out.wav> [duck_db=-20] [words.json]
+The 4th argument can also be another recording to listen to, such as the one before noise removal: denoising can hide
+ums from the speech model.
 Writes <out>.words.json too (all words with times, fillers included) so captions can leave the ums out.
 """
 import json
@@ -22,10 +24,36 @@ FILLERS = {"um", "umm", "uh", "uhh", "erm", "er", "ah", "hmm", "mm", "eh"}
 tok = lambda w: re.sub(r"[^a-z']", "", w.lower())
 
 
+is_filler = lambda w: tok(w["w"]) in FILLERS
+
+
+def confirmed(plain, heard, slack=0.6):
+    """Fillers from `heard` whose neighbouring real words are also next to each other, at the same time, in `plain`."""
+    real, out = [w for w in plain if not is_filler(w)], []
+
+    def places(w):
+        return {i for i, p in enumerate(real) if tok(p["w"]) == tok(w["w"]) and abs(p["s"] - w["s"]) < slack}
+
+    for i, w in enumerate(heard):
+        if not is_filler(w):
+            continue
+        before = next((x for x in reversed(heard[:i]) if not is_filler(x)), None)
+        after = next((x for x in heard[i + 1:] if not is_filler(x)), None)
+        if before and after and any(k + 1 in places(after) for k in places(before)):
+            out.append(w)
+    return out
+
+
 def transcribe_with_fillers(path):
-    """Whisper usually drops ums; an initial prompt full of them makes it write them down (with times)."""
+    """Whisper leaves out some ums. A prompt full of them makes it write more down, but that pass can also skip whole
+    sentences or invent ums on top of real words. So the plain pass is the one we trust, and an um from the prompted
+    pass only counts when the words around it match the plain pass."""
     import stt
-    return stt.words(path, prompt="Umm, so, uh, I was like, hmm, uh, let me think. Um, okay.")
+    plain = stt.words(path)
+    heard = stt.words(path, prompt="Umm, so, uh, I was like, hmm, uh, let me think. Um, okay.")
+    have = [w for w in plain if is_filler(w)]
+    extra = [w for w in confirmed(plain, heard) if all(w["e"] <= h["s"] or w["s"] >= h["e"] for h in have)]
+    return sorted(plain + extra, key=lambda w: w["s"])
 
 
 def filler_spans(words, guard=0.04, min_len=0.08):
@@ -63,7 +91,8 @@ def duck(x, sr, spans, floor_db=-20.0, fade=0.03):
 if __name__ == "__main__":
     src, dst = sys.argv[1], sys.argv[2]
     floor = float(sys.argv[3]) if len(sys.argv) > 3 else -20.0
-    words = json.load(open(sys.argv[4])) if len(sys.argv) > 4 else transcribe_with_fillers(src)
+    other = sys.argv[4] if len(sys.argv) > 4 else src
+    words = json.load(open(other)) if other.endswith(".json") else transcribe_with_fillers(other)
     x, sr = sf.read(src, dtype="float32")
     spans = filler_spans(words)
     sf.write(dst, duck(x, sr, spans, floor), sr)

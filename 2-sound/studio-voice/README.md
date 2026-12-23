@@ -107,6 +107,7 @@ python voice/upscale.py in.wav out.wav                                       # A
 
 ## Honest limits
 
+- **Ums:** it catches most, not all, and very short ones barely change. It only lowers an um when the words around it check out, so real words are left alone. English only for now.
 - The profile matches **tone**, not the room. Heavy echo needs a better room or a mic closer to you.
 - AudioSR **invents** the top end from what it learned. On voice it sounds natural; check music or sound effects by ear.
 - Use reference recordings of **your own voice** that you have the right to use.

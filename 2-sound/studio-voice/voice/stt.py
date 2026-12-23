@@ -1,9 +1,12 @@
 """Speech-to-text with word times (faster-whisper), GPU if it works, otherwise CPU.
 Usage: python stt.py <audio or video>   (prints the transcript, e.g. to read back for learn_profile.py)
 """
+from functools import lru_cache
+
 import numpy as np
 
 
+@lru_cache(maxsize=1)
 def load_whisper():
     # Import torch first: on Windows its CUDA 12 libraries (cublas64_12.dll) are what faster-whisper needs on the GPU.
     try:
